@@ -2,6 +2,7 @@
 #define __SCD30_H__
 
 #include <stdint.h>
+#include <drivers/i2c.h>
 
 enum
 {
@@ -9,7 +10,7 @@ enum
     SCD30_FAIL,
 };
 
-int scd30_init(void);
+int scd30_init(const struct device *i2c);
 
 /**
  * scd30_set_measurement_interval() - Sets the measurement interval in

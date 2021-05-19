@@ -6,7 +6,6 @@
 #include "scd30.h"
 #include "sensirion_common.h"
 
-#include <drivers/i2c.h>
 #include <logging/log.h>
 
 #define DT_DRV_COMPAT sensirion_scd30
@@ -26,32 +25,25 @@
 
 LOG_MODULE_REGISTER(SCD30, CONFIG_SENSOR_LOG_LEVEL);
 
-static const struct device *i2c = NULL;
+static const struct device *scd30_i2c = NULL;
 static uint8_t i2c_addr;
-static uint8_t i2c_speed;
 
-int scd30_init(void)
+int scd30_init(const struct device *i2c)
 {
-    // i2c init
-    char *bus_name = DT_INST_BUS_LABEL(0);
-    uint32_t i2c_cfg;
-    i2c = device_get_binding(bus_name);
+    // scd30_i2c init
     if (!i2c)
     {
-        LOG_ERR("i2c bus not found: %s", bus_name);
+        LOG_ERR("invalid i2c");
         return SCD30_FAIL;
     }
+    scd30_i2c = i2c;
     i2c_addr = DT_INST_REG_ADDR(0);
-    i2c_speed = I2C_SPEED_STANDARD;
-    i2c_cfg = I2C_MODE_MASTER | I2C_SPEED_SET(i2c_speed);
-    i2c_configure(i2c, i2c_cfg);
-    LOG_DBG("i2c bus %s found, i2c addr: 0x%02X, i2c speed: %d",
-            bus_name, i2c_addr, i2c_speed);
+    LOG_DBG("i2c addr: 0x%02X", i2c_addr);
 
     // check fw version
     int16_t error;
     uint16_t fw_ver;
-    error = sensirion_i2c_read_cmd(i2c, i2c_addr, SCD30_CMD_READ_FW_VER,
+    error = sensirion_i2c_read_cmd(scd30_i2c, i2c_addr, SCD30_CMD_READ_FW_VER,
                                    &fw_ver, SENSIRION_NUM_WORDS(fw_ver));
     if (error != NO_ERROR)
     {
@@ -64,9 +56,9 @@ int scd30_init(void)
 
 int scd30_set_measurement_interval(uint16_t interval_sec)
 {
-    if (i2c == NULL)
+    if (scd30_i2c == NULL)
     {
-        LOG_ERR("i2c bus has not been initialized");
+        LOG_ERR("scd30_i2c bus has not been initialized");
         return SCD30_FAIL;
     }
 
@@ -76,7 +68,7 @@ int scd30_set_measurement_interval(uint16_t interval_sec)
         return SCD30_FAIL;
     }
 
-    int error = sensirion_i2c_write_cmd_with_args(i2c, i2c_addr,
+    int error = sensirion_i2c_write_cmd_with_args(scd30_i2c, i2c_addr,
                                                   SCD30_CMD_SET_MEASUREMENT_INTERVAL,
                                                   &interval_sec,
                                                   SENSIRION_NUM_WORDS(interval_sec));
@@ -98,7 +90,7 @@ int scd30_start_periodic_measurement(uint16_t ambient_pressure_mbar)
         return SCD30_FAIL;
     }
 
-    int error = sensirion_i2c_write_cmd_with_args(i2c, i2c_addr,
+    int error = sensirion_i2c_write_cmd_with_args(scd30_i2c, i2c_addr,
                                                   SCD30_CMD_START_PERIODIC_MEASUREMENT,
                                                   &ambient_pressure_mbar,
                                                   SENSIRION_NUM_WORDS(ambient_pressure_mbar));
@@ -112,7 +104,7 @@ int scd30_start_periodic_measurement(uint16_t ambient_pressure_mbar)
 
 int scd30_stop_periodic_measurement(void)
 {
-    int error = sensirion_i2c_write_cmd(i2c, i2c_addr,
+    int error = sensirion_i2c_write_cmd(scd30_i2c, i2c_addr,
                                         SCD30_CMD_STOP_PERIODIC_MEASUREMENT);
     if (error != NO_ERROR)
     {
@@ -124,7 +116,7 @@ int scd30_stop_periodic_measurement(void)
 
 int scd30_get_data_ready(uint16_t *data_ready)
 {
-    int error = sensirion_i2c_delayed_read_cmd(i2c, i2c_addr,
+    int error = sensirion_i2c_delayed_read_cmd(scd30_i2c, i2c_addr,
                                                SCD30_CMD_GET_DATA_READY,
                                                3000,
                                                data_ready,
@@ -144,14 +136,14 @@ int scd30_read_measurement(float *co2_ppm,
     int error;
     uint8_t data[3][4];
 
-    error = sensirion_i2c_write_cmd(i2c, i2c_addr, SCD30_CMD_READ_MEASUREMENT);
+    error = sensirion_i2c_write_cmd(scd30_i2c, i2c_addr, SCD30_CMD_READ_MEASUREMENT);
     if (error != NO_ERROR)
     {
         LOG_ERR("sensirion_i2c_write_cmd error (%d)", error);
         return SCD30_FAIL;
     }
 
-    error = sensirion_i2c_read_words_as_bytes(i2c, i2c_addr,
+    error = sensirion_i2c_read_words_as_bytes(scd30_i2c, i2c_addr,
                                               &data[0][0],
                                               SENSIRION_NUM_WORDS(data));
     if (error != NO_ERROR)

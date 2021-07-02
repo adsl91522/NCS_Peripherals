@@ -7,19 +7,18 @@
 #include <device.h>
 #include <drivers/gpio.h>
 #include <drivers/led.h>
-#include <sys/util.h>
-#include <logging/log.h>
 #include <drivers/sensor.h>
+#include <drivers/uart.h>
 #include <console/console.h>
 #include <console/tty.h>
-#include <drivers/uart.h>
+#include <logging/log.h>
+#include <sys/util.h>
+
 #include <stdio.h>
 
 #include "bitstream.h"
-#include "ublox.h"
 #include "gnss2.h"
 #include "serial.h"
-#include "usart.h"
 
 static void startup(void);
 static void engine(void);
@@ -54,7 +53,6 @@ static void config_timer_func(struct k_timer *timer_id)
     return;
 }
 
-#define GNSS_AID 1
 const struct device *gpio00;
 const struct device *gpio01;
 

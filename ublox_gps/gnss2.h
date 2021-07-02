@@ -6,8 +6,10 @@
 #ifndef _gnss2_h_
 #define _gnss2_h_
 
+#include "usart.h"
 #include "ublox.h"
 
+#define GNSS_AID 1
 typedef struct sFUNCallback
 {
     void (*FunCallback)(void);

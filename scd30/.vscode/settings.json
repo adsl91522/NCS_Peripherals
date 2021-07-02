@@ -1,0 +1,5 @@
+{
+    "files.associations": {
+        "sensirion_common.h": "c"
+    }
+}

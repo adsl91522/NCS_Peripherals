@@ -94,27 +94,24 @@ int lis2dw12_trigger(lis2dw12_trigger_t trigger_type, trigger_level_t level)
 	switch(level){
 		case OFF:
 			en = false;
-			level_tap = 0;
-			level_freefall = LIS2DW12_FF_TSH_5LSb_FS2g;
-			level_6d = 0;
 			break;
 		case HIGH:
 			en = true;
 			level_tap = 4;
 			level_freefall = LIS2DW12_FF_TSH_7LSb_FS2g;
-			level_6d = 1;
+			level_6d = 0;
 			break;
 		case MEDIUM:
 			en = true;
 			level_tap = 8;
 			level_freefall = LIS2DW12_FF_TSH_11LSb_FS2g;
-			level_6d = 2;
+			level_6d = 1;
 			break;
 		case LOW:
 			en = true;
 			level_tap = 12;
 			level_freefall = LIS2DW12_FF_TSH_15LSb_FS2g;
-			level_6d = 3;
+			level_6d = 2;
 			break;
 		default:
 			break;

@@ -13,6 +13,8 @@
 
 static struct tty_serial *tty;
 static const struct device *uart_dev;
+static struct k_work rx_irq_work;
+static int rx_ch = 0;
 
 enum
 {
@@ -42,45 +44,28 @@ static void usart_off(unsigned int flag)
 
 static void rx_on(unsigned int noirq)
 {
-    // int key;
-    // turn on usart
     usart_on(RX_ON);
     if (noirq == 0)
     {
-        //key = irq_lock();
         uart_irq_rx_enable(uart_dev);
-        //irq_unlock(key);
     }
 }
 
 static void rx_off(void)
 {
-    // int key;
-    // deconfigure I/O line
-    //key = irq_lock();
     uart_irq_rx_disable(uart_dev);
-    //irq_unlock(key);
-    // turn off usart
     usart_off(RX_ON);
 }
 
 static void tx_on(void)
 {
-    // int key;
-    // turn on usart
     usart_on(TX_ON);
-    //key = irq_lock();
     uart_irq_tx_enable(uart_dev);
-    //irq_unlock(key);
 }
 
 static void tx_off(void)
 {
-    // int key;
-    // turn off usart
-    //key = irq_lock();
     uart_irq_tx_disable(uart_dev);
-    //irq_unlock(key);
     usart_off(TX_ON);
 }
 
@@ -100,45 +85,21 @@ int uart_set_rx_buf(void *buf, size_t size)
 
 int uart_set_tx_buf(void *buf, size_t size)
 {
-    //printk("uart_set_tx_buf\r\n");
     uart_irq_tx_disable(tty->uart_dev);
-    //printk("uart_set_tx_buf 1\r\n");
     tty->tx_ringbuf = buf;
     tty->tx_ringbuf_sz = size;
 
     k_sem_init(&tty->tx_sem, size - 1, UINT_MAX);
-    //printk("uart_set_tx_buf 2\r\n");
-    /* New buffer is initially empty, no need to re-enable interrupts,
-     * it will be done when needed (on first output char).
-     */
     return 0;
 }
 
-static struct k_work rx_irq_work;
-int rx_ch = 0;
 static void usart_rx_cb(struct k_work *item)
 {
-    printk("usart_rx_cb\r\n");
-    int key;
-    key = irq_lock();
     usart.rx(rx_ch, NULL);
-    irq_unlock(key);
 }
-
-// static int usart_rx(int ch, void *arg)
-// {
-//     printk("usart_rx\r\n");
-//     k_work_submit(&rx_irq_work);
-//     rx_ch = ch;
-//     printk("rx_ch=%02x\r\n", rx_ch);
-// }
 
 void usart_irq(const struct device *dev, void *user_data)
 {
-    // struct tty_serial *tty = user_data;
-    int key;
-    key = irq_lock();
-
     uart_irq_update(dev);
 
     if (uart_irq_rx_ready(dev))
@@ -161,7 +122,6 @@ void usart_irq(const struct device *dev, void *user_data)
         int ch;
         if ((ch = usart.tx(USART_CONTINUE, usart.txarg)) < 0)
         {
-            //uart_irq_tx_disable(dev);
             tx_off();
             usart.tx(USART_DONE, usart.txarg);
         }
@@ -170,7 +130,6 @@ void usart_irq(const struct device *dev, void *user_data)
             uart_fifo_fill(dev, (uint8_t*)&ch, 1);
         }
     }
-    irq_unlock(key);
 }
 
 int usart_tty_init(struct tty_serial *tty, const struct device *uart_dev)

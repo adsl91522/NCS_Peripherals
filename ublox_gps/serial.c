@@ -52,7 +52,6 @@ static int tx_cb(int status, void *arg)
         }
         else if (tx.cb)
         {
-            //os_setCallback(&tx.job, tx.cb);
             tx.cb();
         }
         break;
@@ -69,7 +68,6 @@ static void setup_tx(const void *buf, unsigned int n, osjobcb_t complete, unsign
     tx.n = n;
     tx.cb = complete;
     tx.flags = flags;
-    //uart_set_tx_buf(buf,n);
 }
 
 static void start_tx(void)
@@ -93,7 +91,6 @@ static struct
     unsigned int max;
     ostime_t deadline;
     ostime_t silence;
-    //osjob_t job;
     osjobcb_t cb;
 } rx;
 
@@ -104,7 +101,7 @@ static void rx_timeout_func(struct k_timer *timer_id)
 
 static int rx_cb(int status, void *arg)
 {
-    __disable_irq();
+    //__disable_irq();
     // ostime_t next = 0;
     if (status >= 0)
     {
@@ -114,7 +111,7 @@ static int rx_cb(int status, void *arg)
     {
         rx.max = 0; // signals no RX in progress
         rx.cb();    //cfg_ack_wait
-        __enable_irq();
+        //__enable_irq();
         return USART_DONE;
     }
     else
@@ -125,9 +122,8 @@ static int rx_cb(int status, void *arg)
         {
             dd = rx.silence;
         }
-        //os_setTimedCallback(&rx.job, now + dd, rx_timeout);
         k_timer_start(&rx_timeout_timer, K_MSEC(100), K_MSEC(0));
-        __enable_irq();
+        //__enable_irq();
         return USART_CONTINUE;
     }
 }
@@ -141,7 +137,6 @@ static void setup_rx(void *buf, unsigned int bufsz, ostime_t burst_silence, osti
     rx.deadline = timeout;
     rx.silence = burst_silence ?: timeout;
     rx.cb = complete;
-    //uart_set_rx_buf(buf,bufsz);
 }
 
 static void start_rx(void)
@@ -150,7 +145,6 @@ static void start_rx(void)
     ostime_t now = 0;
     now = k_uptime_get();
     rx.deadline = now + rx.deadline;
-    //os_setTimedCallback(&rx.job, rx.deadline, rx_timeout);
     k_timer_start(&rx_timeout_timer, K_MSEC(1200), K_MSEC(0));
     usart_recv(rx_cb, NULL, rx.ptr, rx.max);
 }
@@ -172,11 +166,7 @@ unsigned int serial_rx_count(void)
 void serial_tx_rx(const void *txbuf, unsigned int txn,
                   void *rxbuf, unsigned int rxbufsz, ostime_t burst_silence, ostime_t timeout, osjobcb_t complete)
 {
-    //printk("setup_tx\r\n");
     setup_tx(txbuf, txn, NULL, FLAG_TXRX);
-    //printk("setup_rx\r\n");
     setup_rx(rxbuf, rxbufsz, burst_silence, timeout, complete);
-    //printk("start_tx\r\n");
     start_tx();
-    //printk("start_tx 1\r\n");
 }

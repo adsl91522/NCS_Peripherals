@@ -33,7 +33,7 @@ K_TIMER_DEFINE(startup_timer, startup_timer_func, NULL);
 K_TIMER_DEFINE(engine_timer, engine_timer_func, NULL);
 K_TIMER_DEFINE(config_timer, config_timer_func, NULL);
 
-LOG_MODULE_REGISTER(GNSS_Task, LOG_LEVEL_INF);
+LOG_MODULE_REGISTER(gnss2, LOG_LEVEL_INF);
 
 static void startup_timer_func(struct k_timer *timer_id)
 {
@@ -222,7 +222,7 @@ void gnss_aid_add_ephem(unsigned char *src)
         state.aid.ephem.have |= AID_SV_BIT(sv);
         // update next slot
         state.aid.ephem.next += 1;
-        //printk("next = %d\r\n",state.aid.ephem.next);
+        //LOG_INF("next = %d",state.aid.ephem.next);
         if (state.aid.ephem.next == GNSS_AID_CT)
         {
             state.aid.ephem.next = 0;
@@ -252,7 +252,7 @@ void process_aiding_beacon(unsigned char *buf, int len)
     //aid_pos(lat, lon, alt, acc);
     gnss_aid_pos(lat, lon, alt, acc);
 
-    printk("GPS aiding beacon (%.3s %02d:%02d:%02d)\r\n",
+    LOG_INF("GPS aiding beacon (%.3s %02d:%02d:%02d)",
            "SunMonTueWedThuFriSat" + tow / 86400 % 7 * 3, tow / 3600 % 24, tow / 60 % 60, tow % 60);
 
     uint32_t tox0 = (tow >> 4) + bits_sget(&bs, 10); // toX base
@@ -307,7 +307,7 @@ static bool do_aid(void)
     // time aiding
     if (state.aid.time.week > 0)
     {
-        //printk("do_aid state.aid.time.week=%d\r\n",state.aid.time.week);
+        //LOG_INF("do_aid state.aid.time.week=%d",state.aid.time.week);
         // calculate time delta
         //ostime_t dt = os_getTime() - state.aid.time.ts;
         //int ds = osticks2sec(dt);
@@ -341,7 +341,7 @@ static bool do_aid(void)
     // location
     if (state.aid.pos.acc > 0)
     {
-        //printk("do_aid state.aid.pos.acc=%d\r\n",state.aid.pos.acc);
+        //LOG_INF("do_aid state.aid.pos.acc=%d",state.aid.pos.acc);
         // prepare MGA-INI-POS[LLH]
         unsigned char *p = state.buf;
         ubx_hdr(&p, UBX_MGA_INI, 20);
@@ -429,17 +429,17 @@ static void cfg_ack_wait(void)
     {
         if (msg.cls == UBX_ACK)
         {
-            printk("config %02X-%02X: %s\r\n", msg.payload[0], msg.payload[1],
+            LOG_INF("config %02X-%02X: %s", msg.payload[0], msg.payload[1],
                    (msg.id == 1) ? "OK" : "failed");
             if (msg.payload[0] != state.cfg.cls || msg.payload[1] != state.cfg.id)
             {
-                printk("  ! cls/id mismatch, expected: %02X-%02X, actual: %02X-%02X\r\n",
+                LOG_INF("  ! cls/id mismatch, expected: %02X-%02X, actual: %02X-%02X",
                        state.cfg.cls, state.cfg.id, msg.payload[0], msg.payload[1]);
             }
             goto done;
         }
     }
-    printk("config %02X-%02X: no ACK/NAK received\r\n", state.cfg.cls, state.cfg.id);
+    LOG_INF("config %02X-%02X: no ACK/NAK received", state.cfg.cls, state.cfg.id);
 done:
     cb_propmsg(GNSS_MSG_WTX);
     state.cfg.cb();
@@ -558,7 +558,7 @@ static void config(void)
     else
     {
         //ASSERT(d == 0);
-        printk("config done\r\n");
+        LOG_INF("config done");
         k_timer_start(&engine_timer, K_MSEC(1), K_MSEC(0));
     }
 }
@@ -568,7 +568,7 @@ static void engine(void)
     //ASSERT(state.startup == S_RUNNING);
     if (state.flags & F_SHUTDOWN)
     {
-        printk("gnss: shutdown\r\n");
+        LOG_INF("gnss: shutdown");
         // turn GPS off
         gpio_pin_set(gpio00, 28, 0);
 
@@ -579,13 +579,13 @@ static void engine(void)
 
     if (state.config.actual != state.config.target)
     {
-        printk("config update\r\n");
+        LOG_INF("config update");
         k_timer_start(&config_timer, K_MSEC(1), K_MSEC(0));
 #ifdef GNSS_AID
     }
     else if (do_aid())
     {
-        printk("aiding...\r\n");
+        LOG_INF("aiding...");
 #endif
     }
     else
@@ -599,7 +599,7 @@ static void startup(void)
     switch (state.startup)
     {
     case S_OFF:
-        printk("gnss: startup\r\n");
+        LOG_INF("gnss: startup");
         gpio_pin_configure(gpio00, 28, GPIO_OUTPUT_HIGH);
         state.startup += 1;
     case S_POWER_READY:
@@ -639,7 +639,7 @@ static void startup(void)
 
     default:
         //ASSERT(0);
-        printk("ASSERT 0\r\n");
+        LOG_ERR("ASSERT(0)");
     }
     state.startup += 1;
 }
@@ -679,7 +679,7 @@ void gnss_power(bool on)
     if (on)
     {
         state.flags &= ~F_SHUTDOWN;
-        //printk("gnss_power state.startup=%d\r\n",state.startup);
+        //LOG_INF("gnss_power state.startup=%d",state.startup);
         if (state.startup == S_OFF)
         {
             k_timer_start(&startup_timer, K_MSEC(1), K_MSEC(0));

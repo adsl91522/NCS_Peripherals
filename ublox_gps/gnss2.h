@@ -6,6 +6,9 @@
 #ifndef _gnss2_h_
 #define _gnss2_h_
 
+#include <stdint.h>
+#include <stdbool.h>
+
 #include "usart.h"
 #include "ublox.h"
 

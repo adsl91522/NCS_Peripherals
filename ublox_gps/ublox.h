@@ -37,7 +37,7 @@ typedef struct
 int ubx_parse(unsigned char **pbuf, unsigned char *end, ubx_msg *msg);
 
 #define UBX_MSG_SZ(plen) (6 + (plen) + 2)
-#define UBX_MSG_PLEN(msg) (os_rlsbf2(((unsigned char *)(msg)) + 4))
+#define UBX_MSG_PLEN(msg) (comm_util_rlsbf2(((unsigned char *)(msg)) + 4))
 
 #define UBX_ACK 0x05
 

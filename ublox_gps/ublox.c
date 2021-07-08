@@ -8,7 +8,7 @@
 #include "serial.h"
 #include "usart.h"
 #include "ublox.h"
-#include "app_task.h"
+#include "common_util.h"
 
 static struct
 {
@@ -65,7 +65,7 @@ unsigned int ubx_crc2(unsigned char *buf, int len)
 {
     unsigned char crc[2];
     ubx_crc(buf, len, crc);
-    return os_rlsbf2(crc);
+    return comm_util_rlsbf2(crc);
 }
 
 void ubx_hdr(unsigned char **pbuf, int cls, int id, int len)
@@ -83,7 +83,7 @@ int ubx_parse(unsigned char **pbuf, unsigned char *end, ubx_msg *msg)
     for (int n = end - buf; n >= 8; buf++, n--)
     {
         unsigned int plen;
-        if (buf[0] == 0xB5 && buf[1] == 0x62 && (plen = os_rlsbf2(buf + 4)) <= (n - 8) && ubx_crc2(buf + 2, plen + 4) == os_rlsbf2(buf + plen + 6))
+        if (buf[0] == 0xB5 && buf[1] == 0x62 && (plen = comm_util_rlsbf2(buf + 4)) <= (n - 8) && ubx_crc2(buf + 2, plen + 4) == comm_util_rlsbf2(buf + plen + 6))
         {
             msg->cls = buf[2];
             msg->id = buf[3];

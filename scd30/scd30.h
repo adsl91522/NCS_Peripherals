@@ -91,4 +91,9 @@ int scd30_get_data_ready(uint16_t *data_ready);
  */
 int scd30_read_measurement(float *co2_ppm, float *temperature, float *humidity);
 
+int scd30_set_ASC_value(uint16_t asc_value);
+int scd30_set_FRC_value(uint16_t frc_value);
+int scd30_read_ASC_value(uint16_t *asc_value);
+int scd30_read_FRC_value(uint16_t *frc_value);
+
 #endif //__SCD30_H__

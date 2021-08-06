@@ -54,6 +54,89 @@ int scd30_init(const struct device *i2c)
     return SCD30_OK;
 }
 
+int scd30_set_ASC_value(uint16_t asc_value)
+{
+    if (scd30_i2c == NULL)
+    {
+        LOG_ERR("scd30_i2c bus has not been initialized");
+        return SCD30_FAIL;
+    }
+
+    if (asc_value<0  || asc_value >1)
+    {
+        LOG_ERR("out of allowable range");
+        return SCD30_FAIL;
+    }
+    int error = sensirion_i2c_write_cmd_with_args(scd30_i2c, i2c_addr,
+                                                  SCD30_CMD_AUTO_SELF_CALIBRATION,
+                                                  &asc_value,
+                                                  SENSIRION_NUM_WORDS(asc_value));
+    if (error != NO_ERROR)
+    {
+        LOG_ERR("sensirion_i2c_write_cmd_with_args error (%d)", error);
+        return SCD30_FAIL;
+    }
+    sensirion_sleep_usec(SCD30_WRITE_DELAY_US);
+    return SCD30_OK;
+}
+
+int scd30_read_ASC_value(uint16_t *asc_value)
+{
+    int error = sensirion_i2c_delayed_read_cmd(scd30_i2c, i2c_addr,
+                                               SCD30_CMD_AUTO_SELF_CALIBRATION,
+                                               3000,
+                                               asc_value,
+                                               SENSIRION_NUM_WORDS(*asc_value));
+    if (error != NO_ERROR)
+    {
+        LOG_ERR("scd30_read_ASC_value error (%d)", error);
+        return SCD30_FAIL;
+    }
+    return SCD30_OK;
+}
+
+
+int scd30_set_FRC_value(uint16_t frc_value)
+{
+    if (scd30_i2c == NULL)
+    {
+        LOG_ERR("scd30_i2c bus has not been initialized");
+        return SCD30_FAIL;
+    }
+
+    if (frc_value < 400 || frc_value > 2000)
+    {
+        LOG_ERR("out of allowable range");
+        return SCD30_FAIL;
+    }
+    int error = sensirion_i2c_write_cmd_with_args(scd30_i2c, i2c_addr,
+                                                  SCD30_CMD_SET_FORCED_RECALIBRATION,
+                                                  &frc_value,
+                                                  SENSIRION_NUM_WORDS(frc_value));
+    if (error != NO_ERROR)
+    {
+        LOG_ERR("sensirion_i2c_write_cmd_with_args error (%d)", error);
+        return SCD30_FAIL;
+    }
+    sensirion_sleep_usec(SCD30_WRITE_DELAY_US);
+    return SCD30_OK;
+}
+
+int scd30_read_FRC_value(uint16_t *frc_value)
+{
+    int error = sensirion_i2c_delayed_read_cmd(scd30_i2c, i2c_addr,
+                                               SCD30_CMD_SET_FORCED_RECALIBRATION,
+                                               3000,
+                                               frc_value,
+                                               SENSIRION_NUM_WORDS(*frc_value));
+    if (error != NO_ERROR)
+    {
+        LOG_ERR("scd30_read_FRC_value error (%d)", error);
+        return SCD30_FAIL;
+    }
+    return SCD30_OK;
+}
+
 int scd30_set_measurement_interval(uint16_t interval_sec)
 {
     if (scd30_i2c == NULL)

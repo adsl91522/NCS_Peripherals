@@ -43,8 +43,9 @@
 #define PON                             0x01   
 #define AEN                             0x02  
 #define PEN                             0x04    
-#define WEN                             0x08   
-                                                
+#define WEN                             0x08
+#define ENABLE_MASK            0x00
+
 /*  CFG0_REG @0x8D  */
 #define WLONG                           0x04     
 

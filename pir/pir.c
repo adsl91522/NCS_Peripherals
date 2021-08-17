@@ -3,6 +3,8 @@
  *
  * Sensirion PYD1698: PIR sensor
  */
+ 
+#include <pir.h>
 #include <logging/log.h>
 #include <zephyr.h>
 #include <device.h>
@@ -21,8 +23,6 @@ enum {
     GPIO_HILO = 1
 };
 
-typedef void (*osjobcb_t) (void);
-
 static struct {
     unsigned int mode;
     int n;
@@ -34,18 +34,20 @@ static struct {
     osjobcb_t cb;
 } state;
 
-static const struct device *gpio0;
+
+//static const struct device *gpio0;
+static const struct device *gpio1;
 static const struct device *counter_dev;
 #define TIMER DT_LABEL(DT_NODELABEL(rtc0))
 
-LOG_MODULE_REGISTER(PIR, LOG_LEVEL_INF);
-//LOG_MODULE_REGISTER(PIR, 0);
+//LOG_MODULE_REGISTER(PIR, LOG_LEVEL_INF);
+LOG_MODULE_REGISTER(PIR, 0);
 
 #define MIN_PERIOD	10	// 25.0 us
 #define MAX_PERIOD	15	// 37.5 us
 #define BIT_PERIOD	2	// must be less than MIN_PERIOD
-#define GPIO_PIR_DLINK 26
-#define GPIO_PIR_SERIN 27
+#define GPIO_PIR_DLINK 12
+#define GPIO_PIR_SERIN 11
 #define ALARM_CHANNEL_ID 0
 
 void pir_tim_irq (const struct device *counter_dev,
@@ -96,7 +98,7 @@ static void tmr_set (unsigned int cycle_us) {
 
 static void idle_serin (void) {
     //CFG_PIN(GPIO_PIR_SERIN, GPIOCFG_MODE_INP | GPIOCFG_PUPD_PDN);
-    gpio_pin_configure(gpio0, GPIO_PIR_SERIN, GPIO_INPUT | GPIO_PULL_DOWN);//p0.27
+    gpio_pin_configure(gpio1, GPIO_PIR_SERIN, GPIO_INPUT | GPIO_PULL_DOWN);//p0.27
 }
 
 static void reset_dlink (void) {
@@ -105,16 +107,16 @@ static void reset_dlink (void) {
     //for (int i = 0; i < 5; i++) __NOP();
     //CFG_PIN_DEFAULT(GPIO_PIR_DLINK);
 
-    //gpio_pin_set(gpio0, GPIO_PIR_DLINK,0);
-    //gpio_pin_configure(gpio0, GPIO_PIR_DLINK, GPIO_OUTPUT | GPIO_PUSH_PULL);
+    //gpio_pin_set(gpio1, GPIO_PIR_DLINK,0);
+    //gpio_pin_configure(gpio1, GPIO_PIR_DLINK, GPIO_OUTPUT | GPIO_PUSH_PULL);
     //for (int i = 0; i < 5; i++) __NOP();
-    //gpio_pin_configure(gpio0, GPIO_PIR_DLINK, GPIO_OUTPUT | GPIO_LINE_OPEN_SOURCE);
-    //gpio_pin_configure(gpio0, GPIO_PIR_DLINK, GPIO_OUTPUT );
+    //gpio_pin_configure(gpio1, GPIO_PIR_DLINK, GPIO_OUTPUT | GPIO_LINE_OPEN_SOURCE);
+    //gpio_pin_configure(gpio1, GPIO_PIR_DLINK, GPIO_OUTPUT );
 
-    gpio_pin_set(gpio0, GPIO_PIR_DLINK,0);
-    gpio_pin_configure(gpio0, GPIO_PIR_DLINK, GPIO_OUTPUT | GPIO_PUSH_PULL);
+    gpio_pin_set(gpio1, GPIO_PIR_DLINK,0);
+    gpio_pin_configure(gpio1, GPIO_PIR_DLINK, GPIO_OUTPUT | GPIO_PUSH_PULL);
     for (int i = 0; i < 5; i++) __NOP();
-    gpio_pin_configure(gpio0, GPIO_PIR_DLINK, GPIO_INPUT);
+    gpio_pin_configure(gpio1, GPIO_PIR_DLINK, GPIO_INPUT);
 }
 
 static inline void addbit (unsigned int* pval, unsigned int bit) {
@@ -138,23 +140,13 @@ LOG_INF("do_callback");
 int TXN_PIN (int pin, int type, int duration, unsigned int config) {
 
     int val;
-    //gpio_begin(port);
-    //val = HW_GET_PIN(GPIOx(port), pin);
-    //HW_SET_PIN(GPIOx(port), pin, type);
-    //HW_CFG_PIN(GPIOx(port), pin, GPIOCFG_MODE_OUT | GPIOCFG_OSPEED_400kHz | GPIOCFG_OTYPE_PUPD | GPIOCFG_PUPD_NONE);
-    //for (int i = 0; i < duration; i++) __NOP();
-    //HW_SET_PIN(GPIOx(port), pin, type ^ 1);
-    //for (int i = 0; i < duration; i++) __NOP();
-    //HW_CFG_PIN(GPIOx(port), pin, config);
-    //gpio_end(port);
-
-    val = gpio_pin_get(gpio0,pin);
-    gpio_pin_set(gpio0,pin,type);
-    gpio_pin_configure(gpio0, pin, GPIO_OUTPUT | GPIO_PUSH_PULL);
+    val = gpio_pin_get(gpio1,pin);
+    gpio_pin_set(gpio1,pin,type);
+    gpio_pin_configure(gpio1, pin, GPIO_OUTPUT | GPIO_PUSH_PULL);
     for (int i = 0; i < duration; i++) __NOP();
-    gpio_pin_set(gpio0,pin,type ^ 1);
+    gpio_pin_set(gpio1,pin,type ^ 1);
     for (int i = 0; i < duration; i++) __NOP();
-    gpio_pin_configure(gpio0, pin, config);
+    gpio_pin_configure(gpio1, pin, config);
     return val;
 }
 uint16_t irq_count1 = 0;
@@ -170,11 +162,11 @@ void pir_tim_irq (const struct device *counter_dev,
 	    // L-H
 	    //SET_PIN(GPIO_PIR_SERIN, 0);
 	    //SET_PIN(GPIO_PIR_SERIN, 1);
-           gpio_pin_set(gpio0, GPIO_PIR_SERIN,0);
-           gpio_pin_set(gpio0, GPIO_PIR_SERIN,1);
+           gpio_pin_set(gpio1, GPIO_PIR_SERIN,0);
+           gpio_pin_set(gpio1, GPIO_PIR_SERIN,1);
 	    // data bit
 	    //SET_PIN(GPIO_PIR_SERIN, (state.config >> --state.n) & 1);
-           gpio_pin_set(gpio0, GPIO_PIR_SERIN,(state.config >> --state.n) & 1);
+           gpio_pin_set(gpio1, GPIO_PIR_SERIN,(state.config >> --state.n) & 1);
 	    // hold for at least 2 clock cycles
 	    //tmr_set(2 * MAX_PERIOD);//75us
 	    tmr_set(100);
@@ -184,7 +176,7 @@ void pir_tim_irq (const struct device *counter_dev,
 //LOG_INF("pir_tim_irq 2");
 	    // drive line low
 	    //SET_PIN(GPIO_PIR_SERIN, 0);
-           gpio_pin_set(gpio0, GPIO_PIR_SERIN,0);
+           gpio_pin_set(gpio1, GPIO_PIR_SERIN,0);
 	    // hold for at least 16 clock cycles
 	    //tmr_set(16 * MAX_PERIOD);//600us
 	    tmr_set(600);
@@ -239,10 +231,10 @@ LOG_INF("pir_config");
     state.n = 25; // 25 bits to transfer
     //SET_PIN(GPIO_PIR_SERIN, 0);
     //CFG_PIN(GPIO_PIR_SERIN, GPIOCFG_MODE_OUT | GPIOCFG_OSPEED_10MHz | GPIOCFG_OTYPE_PUPD | GPIOCFG_PUPD_NONE);
-    gpio_pin_set(gpio0, GPIO_PIR_DLINK,1);
-    gpio_pin_set(gpio0, GPIO_PIR_SERIN,0);
-    gpio_pin_configure(gpio0, GPIO_PIR_SERIN, GPIO_OUTPUT | GPIO_PUSH_PULL);//p0.27
-    //gpio_pin_set(gpio0, GPIO_PIR_SERIN,0);
+    gpio_pin_set(gpio1, GPIO_PIR_DLINK,1);
+    gpio_pin_set(gpio1, GPIO_PIR_SERIN,0);
+    gpio_pin_configure(gpio1, GPIO_PIR_SERIN, GPIO_OUTPUT | GPIO_PUSH_PULL);//p0.27
+    //gpio_pin_set(gpio1, GPIO_PIR_SERIN,0);
     tmr_start();
     //tmr_set(1);//2.5us
     tmr_set(3);
@@ -261,9 +253,9 @@ void pir_readout (osjobcb_t cb) {
     //CFG_PIN(GPIO_PIR_DLINK, GPIOCFG_MODE_OUT | GPIOCFG_OSPEED_10MHz | GPIOCFG_OTYPE_PUPD | GPIOCFG_PUPD_NONE);
     //SET_PIN(GPIO_PIR_DLINK, 1);
 
-    gpio_pin_set(gpio0, GPIO_PIR_DLINK,0);//p0.26
-    gpio_pin_configure(gpio0, GPIO_PIR_DLINK, GPIO_OUTPUT | GPIO_PUSH_PULL);
-    gpio_pin_set(gpio0, GPIO_PIR_DLINK,1);
+    gpio_pin_set(gpio1, GPIO_PIR_DLINK,0);//p0.26
+    gpio_pin_configure(gpio1, GPIO_PIR_DLINK, GPIO_OUTPUT | GPIO_PUSH_PULL);
+    gpio_pin_set(gpio1, GPIO_PIR_DLINK,1);
 
     // hold for at least 3 clock cycles
     tmr_start();
@@ -283,7 +275,7 @@ void pir_get (unsigned int* pconfig, unsigned int* pstatus) {
 }
 
 void pir_init (void) {
-    gpio0 = device_get_binding(DT_LABEL(DT_NODELABEL(gpio0)));
+    gpio1 = device_get_binding(DT_LABEL(DT_NODELABEL(gpio1)));
     LOG_INF("pir init");
     counter_dev = device_get_binding(TIMER);
     if (counter_dev == NULL) {

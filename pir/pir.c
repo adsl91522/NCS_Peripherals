@@ -38,7 +38,7 @@ static struct {
 //static const struct device *gpio0;
 static const struct device *gpio1;
 static const struct device *counter_dev;
-#define TIMER DT_LABEL(DT_NODELABEL(rtc0))
+#define TIMER DT_LABEL(DT_NODELABEL(rtc2))
 
 //LOG_MODULE_REGISTER(PIR, LOG_LEVEL_INF);
 LOG_MODULE_REGISTER(PIR, 0);
@@ -238,6 +238,7 @@ LOG_INF("pir_config");
     tmr_start();
     //tmr_set(1);//2.5us
     tmr_set(3);
+
 
 }
 

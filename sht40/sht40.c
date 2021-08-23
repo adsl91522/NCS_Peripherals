@@ -24,14 +24,14 @@ int sht40_read_temp_humi(float *temperature, float *humidity, uint8_t prec_level
 {
     tx_buf[0] = prec_level;
     if(i2c_write(sht40_i2c, tx_buf, 1, I2C_ADDR) != 0){
-        LOG_WRN("I2c hst40_read_temp_humi write fail");
+        LOG_WRN("I2c sht40_read_temp_humi write fail");
         return SHT_ERROR;
     }
 
     k_msleep(10);
 
     if(i2c_read(sht40_i2c, rx_buf, 6, I2C_ADDR) != 0){
-        LOG_WRN("I2c hst40_read_temp_humi read fail");
+        LOG_WRN("I2c sht40_read_temp_humi read fail");
         return SHT_ERROR;
     }
     /* c temperature calculate */
@@ -54,7 +54,7 @@ int sht40_set_heater(float *temperature, float *humidity, uint8_t heater_level)
     k_msleep(1100);
 
     if(i2c_read(sht40_i2c, rx_buf, 6, I2C_ADDR) != 0){
-        LOG_WRN("I2c hst40_read_temp_humi read fail");
+        LOG_WRN("I2c sht40_read_temp_humi read fail");
         return SHT_ERROR;
     }
     /* c temperature calculate */
@@ -77,7 +77,7 @@ int sht40_read_serial(uint8_t *buf)
     k_msleep(10);
 
     if(i2c_read(sht40_i2c, rx_buf, 6, I2C_ADDR) != 0){
-        LOG_WRN("I2c hst40_read_temp_humi read fail");
+        LOG_WRN("I2c sht40_read_temp_humi read fail");
         return SHT_ERROR;
     }
      
@@ -95,6 +95,9 @@ int sht40_soft_reset(void)
         LOG_WRN("I2c sht40_soft_reset write fail\r\n");
         return SHT_ERROR;
     }
+
+    k_msleep(10);
+
     return SHT_OK;
 }
 

@@ -286,4 +286,13 @@ void pir_init (void) {
     state.mode = MODE_IDLE;
     idle_serin();
 }
+void pir_config_init (void) {
+    gpio1 = device_get_binding(DT_LABEL(DT_NODELABEL(gpio1)));
+    LOG_INF("pir init");
+    counter_dev = device_get_binding(TIMER);
+    if (counter_dev == NULL) {
+        LOG_INF("Device not found\r\n");
+        return;
+    }
+}
 

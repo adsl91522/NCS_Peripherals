@@ -25,6 +25,6 @@ void pir_config (unsigned int config, osjobcb_t cb);
 void pir_readout (osjobcb_t cb);
 void pir_get (unsigned int* pconfig, unsigned int* pstatus);
 void pir_init (void);
-
+void pir_config_init (void);
 
 #endif

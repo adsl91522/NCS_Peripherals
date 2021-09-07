@@ -48,5 +48,6 @@ struct lis2dw12_data {
 int lis2dw12_all_int_status_get(uint8_t *status);
 int lis2dw12_trigger(lis2dw12_trigger_t trigger_type, trigger_level_t level);
 int lis2dw12_read_acceleration(int16_t *buf);
+int lis2dw12_read_tilt_angle(float *x_angle, float *y_angle, float *z_angle);
 
 #endif /* LIS2DW12_H_ */

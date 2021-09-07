@@ -30,6 +30,50 @@ stmdev_ctx_t lis2dw12_i2c_ctx = {
 	.write_reg = (stmdev_write_ptr) lis2dw12_i2c_write,
 };
 
+int lis2dw12_read_tilt_angle(float *x_angle, float *y_angle, float *z_angle)
+{
+	int16_t buf[3];
+	// float pi = 3.141592653589793;
+	// float angleXZ_cal = 0;
+	// float angleYZ_cal = 0;
+	// float angleXY_cal = 0;
+	// float x_cal = 0;
+	// float y_cal = 0;
+	// float z_cal = 0; 
+	// // Calibration
+	// float offset_x, offset_y, offset_z, gain_x, gain_y, gain_z;
+	// float x_max = 0.365068;
+	// float x_min = -0.139763;
+	// float y_max = 0.362633;
+	// float y_min = -0.135713;
+	// float z_max = 0.33633;
+	// float z_min = -0.163589;
+	// float one_G = 1000 / 4;
+
+	// offset_x = -one_G * (x_max + x_min)/(x_max - x_min);
+	// offset_y = -one_G * (y_max + y_min)/(y_max - y_min);
+	// offset_z = -one_G * (z_max + z_min)/(z_max - z_min);
+	// gain_x = (one_G - offset_x) / x_max;
+	// gain_y = (one_G - offset_y) / y_max;
+	// gain_z = (one_G - offset_z) / z_max;
+
+	lis2dw12_read_acceleration(buf);
+
+	// x_cal += (int16_t)buf[0] * gain_x + offset_x;
+	// y_cal += (int16_t)buf[1] * gain_y + offset_y;
+    // z_cal += (int16_t)buf[2] * gain_z + offset_z;
+
+	// angleXZ_cal = atan2(x_cal, z_cal) * 180 / pi;
+	// angleYZ_cal = atan2(y_cal, z_cal) * 180 / pi;
+	// angleXY_cal = atan2(x_cal, y_cal) * 180 / pi;
+
+	*x_angle = buf[0] / 10;
+	*y_angle = buf[1] / 10;
+	*z_angle = buf[2] / 10;
+    
+	return LIS2DW12_OK;
+}
+
 int lis2dw12_read_acceleration(int16_t *buf)
 {
 	struct lis2dw12_data *data = lis2dw12->data;
@@ -53,7 +97,7 @@ int lis2dw12_read_acceleration(int16_t *buf)
 	buf[0] = sys_le16_to_cpu(n_buf[0]) >> shift;
 	buf[1] = sys_le16_to_cpu(n_buf[1]) >> shift;
 	buf[2] = sys_le16_to_cpu(n_buf[2]) >> shift;
-
+	// LOG_INF("x %d, y %d, z %d", buf[0], buf[1], buf[2]);
 	return LIS2DW12_OK;
 }
 
@@ -90,28 +134,30 @@ int lis2dw12_trigger(lis2dw12_trigger_t trigger_type, trigger_level_t level)
 		LOG_ERR("lis2dw12_pin_int1_route_set fail");
 		return LIS2DW12_FAIL;
 	}
-
+	/* 
+		level_tap: 0~31, ±2 g on x,y,z direction
+	*/
 	switch(level){
 		case OFF:
 			en = false;
 			break;
 		case HIGH:
 			en = true;
-			level_tap = 4;
+			level_tap = 5;
 			level_freefall = LIS2DW12_FF_TSH_7LSb_FS2g;
-			level_6d = 0;
+			level_6d = 3;
 			break;
 		case MEDIUM:
 			en = true;
-			level_tap = 8;
+			level_tap = 10;
 			level_freefall = LIS2DW12_FF_TSH_11LSb_FS2g;
-			level_6d = 1;
+			level_6d = 2;
 			break;
 		case LOW:
 			en = true;
-			level_tap = 12;
+			level_tap = 15;
 			level_freefall = LIS2DW12_FF_TSH_15LSb_FS2g;
-			level_6d = 2;
+			level_6d = 1;
 			break;
 		default:
 			break;
@@ -199,11 +245,11 @@ int lis2dw12_trigger(lis2dw12_trigger_t trigger_type, trigger_level_t level)
 		case TRIGGER_6D_ORIENTATE:
 			int_route.ctrl4_int1_pad_ctrl.int1_6d = en;
 
-			// 4D detection portrait/landscape position enable.
-			if (lis2dw12_4d_mode_set(data->ctx, 1) != LIS2DW12_OK) {
-				LOG_ERR("lis2dw12_4d_mode_set fail");
-				return LIS2DW12_FAIL;
-			}
+			// // 4D detection portrait/landscape position enable.
+			// if (lis2dw12_4d_mode_set(data->ctx, 1) != LIS2DW12_OK) {
+			// 	LOG_ERR("lis2dw12_4d_mode_set fail");
+			// 	return LIS2DW12_FAIL;
+			// }
 
 			/* 6D_THS[1:0] | Threshold decoding (degrees)
 				   00      |       6 (80 degrees)  
@@ -301,6 +347,11 @@ static int lis2dw12_init(const struct device *dev)
 
 	if (lis2dw12_pin_polarity_set(data->ctx, LIS2DW12_ACTIVE_LOW) < 0) {
 		LOG_ERR("lis2dw12_pin_polarity_set fail");
+		return LIS2DW12_FAIL;
+	}
+
+	if (lis2dw12_power_mode_set(data->ctx, LIS2DW12_CONT_LOW_PWR_4) < 0) {
+		LOG_ERR("lis2dw12_power_mode_set fail");
 		return LIS2DW12_FAIL;
 	}
 

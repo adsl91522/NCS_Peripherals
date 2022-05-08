@@ -35,6 +35,9 @@ K_TIMER_DEFINE(config_timer, config_timer_func, NULL);
 
 LOG_MODULE_REGISTER(gnss2, LOG_LEVEL_INF);
 
+static struct k_delayed_work gnss_on_work;
+static struct k_delayed_work gnss_startup_work;
+
 static void startup_timer_func(struct k_timer *timer_id)
 {
     startup();
@@ -394,9 +397,7 @@ enum
 {
     S_OFF,           // GNSS is off (initial state)
     S_POWER_READY,   // power ramp up done
-    S_GNSS_READY,    // GNSS ready for action
     S_CFG_PORT_DONE, // port configuration done
-    S_CFG_ANT_DONE,  // antenna configuration done
     S_CFG_PM2_DONE,  // power management configuration done
     S_RUNNING,       // GNSS is ready and running
 };
@@ -600,30 +601,15 @@ static void startup(void)
     {
     case S_OFF:
         LOG_INF("gnss: startup");
-        gpio_pin_configure(gpio00, 28, GPIO_OUTPUT_HIGH);
-        state.startup += 1;
-    case S_POWER_READY:
+        //gpio_pin_configure(gpio00, 28, GPIO_OUTPUT_HIGH);
         //state.startup += 1;
-        cfg_do(
-            // >>> UBlox.cdef('CFG-PRT', {'portID':1, 'inProtoMask':{'inUbx':True}, 'outProtoMask':{'outUbx': True}})
-            "\xb5\x62\x06\x00\x14\x00\x01\x00\x00\x00\xc0\x08\x00\x00\x80\x25\x00\x00\x01\x00\x01\x00\x00\x00\x00\x00\x8a\x79",
-            28, startup);
-        break;
-    case S_GNSS_READY:
-        // configure GNSS serial port
+    case S_POWER_READY:
         cfg_do(
             // >>> UBlox.cdef('CFG-PRT', {'portID':1, 'inProtoMask':{'inUbx':True}, 'outProtoMask':{'outUbx': True}})
             "\xb5\x62\x06\x00\x14\x00\x01\x00\x00\x00\xc0\x08\x00\x00\x80\x25\x00\x00\x01\x00\x01\x00\x00\x00\x00\x00\x8a\x79",
             28, startup);
         break;
     case S_CFG_PORT_DONE:
-        // configure antenna switch
-        cfg_do(
-            // --> EVA-M8 Hardware Integration Manual, page 17
-            "\xb5\x62\x06\x41\x0c\x00\x00\x00\x03\x1f\x90\x47\x4f\xb1\xff\xff\xea\xff\x33\x98",
-            20, startup);
-        break;
-    case S_CFG_ANT_DONE:
         // configure power management
         cfg_do(
             // >>> UBlox.cdef('CFG-PM2', {'flags':{'mode':'PSMCT', 'doNotEnterOff':True}, 'updatePeriod':1000, 'onTime':30})
@@ -644,11 +630,27 @@ static void startup(void)
     state.startup += 1;
 }
 
+static void gnss_on_work_function(struct k_work *item)
+{
+    //LOG_INF("gnss_on_work_function");
+    gpio_pin_configure(gpio00, 28, GPIO_OUTPUT_HIGH);
+    return;
+}
+
+static void gnss_startup_work_function(struct k_work *item)
+{
+    //LOG_INF("gnss_startup_work_function");
+    startup();
+    return;
+}
+
 void gnss_init(void)
 {
     usart_init();
     gpio00 = device_get_binding(DT_LABEL(DT_NODELABEL(gpio0)));
     gpio01 = device_get_binding(DT_LABEL(DT_NODELABEL(gpio1)));
+    k_delayed_work_init(&gnss_on_work, gnss_on_work_function);
+    k_delayed_work_init(&gnss_startup_work, gnss_startup_work_function);
 }
 
 void gnss_config(unsigned int set, unsigned int clear)
@@ -682,7 +684,8 @@ void gnss_power(bool on)
         //LOG_INF("gnss_power state.startup=%d",state.startup);
         if (state.startup == S_OFF)
         {
-            k_timer_start(&startup_timer, K_MSEC(1), K_MSEC(0));
+            state_task_k_delayed_work_submit(&gnss_on_work, K_MSEC(1));
+            state_task_k_delayed_work_submit(&gnss_startup_work, K_MSEC(3));
         }
     }
     else

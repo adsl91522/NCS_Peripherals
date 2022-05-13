@@ -398,6 +398,7 @@ enum
     S_OFF,           // GNSS is off (initial state)
     S_POWER_READY,   // power ramp up done
     S_CFG_PORT_DONE, // port configuration done
+    S_CFG_ANT_DONE,  // antenna configuration done
     S_CFG_PM2_DONE,  // power management configuration done
     S_RUNNING,       // GNSS is ready and running
 };
@@ -610,6 +611,13 @@ static void startup(void)
             28, startup);
         break;
     case S_CFG_PORT_DONE:
+        // configure antenna switch
+        cfg_do(
+            // --> EVA-M8 Hardware Integration Manual, page 17
+            "\xb5\x62\x06\x41\x0c\x00\x00\x00\x03\x1f\x90\x47\x4f\xb1\xff\xff\xea\xff\x33\x98",
+            20, startup);
+        break;
+    case S_CFG_ANT_DONE:
         // configure power management
         cfg_do(
             // >>> UBlox.cdef('CFG-PM2', {'flags':{'mode':'PSMCT', 'doNotEnterOff':True}, 'updatePeriod':1000, 'onTime':30})

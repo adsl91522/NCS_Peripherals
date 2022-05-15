@@ -150,6 +150,7 @@ static void cb_propmsg(int cls, int id)
 
 static void aid_next(void);
 static void aid_next_timer_func(struct k_timer *timer_id);
+
 K_TIMER_DEFINE(aid_next_timer, aid_next_timer_func, NULL);
 
 static void aid_next_timer_func(struct k_timer *timer_id)
@@ -233,7 +234,6 @@ void gnss_aid_add_ephem(unsigned char *src)
     }
 }
 
-//int i=0;
 void process_aiding_beacon(unsigned char *buf, int len)
 {
     bitstream bs;
@@ -241,7 +241,7 @@ void process_aiding_beacon(unsigned char *buf, int len)
     // Note: The bitstream module is buffer safe, i.e. bits_*get() methods will
     // not overrun the input buffer. If an attempt is made to read beyond the
     // end of the input stream, zeros are substituted for the missing bits.
-    aid_clear();
+    //aid_clear();
 
     int week = bits_uget(&bs, 10) + 1957; // GPS week
     int tow = bits_uget(&bs, 20);         // GPS time-of-week
@@ -602,6 +602,7 @@ static void startup(void)
     {
     case S_OFF:
         LOG_INF("gnss: startup");
+        aid_clear();
         //gpio_pin_configure(gpio00, 28, GPIO_OUTPUT_HIGH);
         //state.startup += 1;
     case S_POWER_READY:

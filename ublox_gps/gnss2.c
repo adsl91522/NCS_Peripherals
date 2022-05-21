@@ -122,7 +122,6 @@ static struct
 #endif
 
 #ifndef GNSS_BUFSZ
-//#define GNSS_BUFSZ 512
 #define GNSS_BUFSZ 1024
 #endif
     unsigned char buf[GNSS_BUFSZ];

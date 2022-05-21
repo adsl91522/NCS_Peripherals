@@ -64,6 +64,7 @@ static int tx_cb(int status, void *arg)
 static void setup_tx(const void *buf, unsigned int n, osjobcb_t complete, unsigned int flags)
 {
     //ASSERT(tx.n == 0);
+    tx.ptr = NULL;
     tx.ptr = buf;
     tx.n = n;
     tx.cb = complete;
@@ -122,7 +123,7 @@ static int rx_cb(int status, void *arg)
         {
             dd = rx.silence;
         }
-        k_timer_start(&rx_timeout_timer, K_MSEC(100), K_MSEC(0));
+        k_timer_start(&rx_timeout_timer, K_MSEC(dd), K_MSEC(0));
         //__enable_irq();
         return USART_CONTINUE;
     }
@@ -131,6 +132,7 @@ static int rx_cb(int status, void *arg)
 static void setup_rx(void *buf, unsigned int bufsz, ostime_t burst_silence, ostime_t timeout, osjobcb_t complete)
 {
     //ASSERT(rx.max == 0);
+    rx.ptr = NULL;
     rx.ptr = buf;
     rx.n = 0;
     rx.max = bufsz;

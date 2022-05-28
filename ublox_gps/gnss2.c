@@ -122,7 +122,7 @@ static struct
 #endif
 
 #ifndef GNSS_BUFSZ
-#define GNSS_BUFSZ 1024
+#define GNSS_BUFSZ 1536
 #endif
     unsigned char buf[GNSS_BUFSZ];
 } state;
@@ -226,7 +226,6 @@ void gnss_aid_add_ephem(unsigned char *src)
         state.aid.ephem.have |= AID_SV_BIT(sv);
         // update next slot
         state.aid.ephem.next += 1;
-        //LOG_INF("next = %d",state.aid.ephem.next);
         if (state.aid.ephem.next == GNSS_AID_CT)
         {
             state.aid.ephem.next = 0;
@@ -236,72 +235,72 @@ void gnss_aid_add_ephem(unsigned char *src)
 
 void process_aiding_beacon(unsigned char *buf, int len)
 {
-    bitstream bs;
-    bits_init(&bs, buf, len);
-    // Note: The bitstream module is buffer safe, i.e. bits_*get() methods will
-    // not overrun the input buffer. If an attempt is made to read beyond the
-    // end of the input stream, zeros are substituted for the missing bits.
-    //aid_clear();
+        bitstream bs;
+        bits_init(&bs, buf, len);
+        // Note: The bitstream module is buffer safe, i.e. bits_*get() methods will
+        // not overrun the input buffer. If an attempt is made to read beyond the
+        // end of the input stream, zeros are substituted for the missing bits.
+        aid_clear();
 
-    int week = bits_uget(&bs, 10) + 1957; // GPS week
-    int tow = bits_uget(&bs, 20);         // GPS time-of-week
-    //aid_time(week, tow);
-    gnss_aid_time(week, tow, 0);
+        int week = bits_uget(&bs, 10) + 1957; // GPS week
+        int tow = bits_uget(&bs, 20);         // GPS time-of-week
+        //aid_time(week, tow);
+        gnss_aid_time(week, tow, 0);
 
-    int lat = bits_sget(&bs, 18) * 10000;       // (1e-7 deg)
-    int lon = bits_sget(&bs, 19) * 10000;       // (1e-7 deg)
-    int alt = (bits_uget(&bs, 13) - 500) * 100; // (cm)
-    int acc = (bits_uget(&bs, 4) + 1) * 50000;  // (cm)
-    //aid_pos(lat, lon, alt, acc);
-    gnss_aid_pos(lat, lon, alt, acc);
+        int lat = bits_sget(&bs, 18) * 10000;       // (1e-7 deg)
+        int lon = bits_sget(&bs, 19) * 10000;       // (1e-7 deg)
+        int alt = (bits_uget(&bs, 13) - 500) * 100; // (cm)
+        int acc = (bits_uget(&bs, 4) + 1) * 50000;  // (cm)
+        //aid_pos(lat, lon, alt, acc);
+        gnss_aid_pos(lat, lon, alt, acc);
 
-    LOG_INF("GPS aiding beacon (%.3s %02d:%02d:%02d)",
-           "SunMonTueWedThuFriSat" + tow / 86400 % 7 * 3, tow / 3600 % 24, tow / 60 % 60, tow % 60);
+        LOG_INF("GPS aiding beacon (%.3s %02d:%02d:%02d)",
+               "SunMonTueWedThuFriSat" + tow / 86400 % 7 * 3, tow / 3600 % 24, tow / 60 % 60, tow % 60);
 
-    uint32_t tox0 = (tow >> 4) + bits_sget(&bs, 10); // toX base
+        uint32_t tox0 = (tow >> 4) + bits_sget(&bs, 10); // toX base
 
-    while (bits_left(&bs) >= GNSS_AID_SAT_PACKED_SZ)
-    {
-        unsigned char msg[8 + 68], *p = msg;
-        // create UBX-MGA-GPS_EPH message payload
-        ubx_hdr(&p, UBX_MGA_GPS, 68);
-        ubx_u1(&p, 0x01);                            // type (EPH)
-        ubx_u1(&p, 0x00);                            // version
-        ubx_u1(&p, bits_uget(&bs, 5) + 1);           // svid
-        ubx_u1(&p, 0);                               // reserved
-        ubx_u1(&p, bits_uget(&bs, 1));               // fit interval
-        ubx_u1(&p, bits_uget(&bs, 4));               // ura index
-        ubx_u1(&p, bits_uget(&bs, 8));               // sv health
-        ubx_u1(&p, bits_sget(&bs, 8));               // tgd (signed)
-        ubx_u2(&p, bits_uget(&bs, 10));              // iodc
-        uint32_t toctoe = tox0 + bits_uget(&bs, 2);  // toc/toe (based on tox0)
-        ubx_u2(&p, toctoe);                          // toc
-        ubx_u1(&p, 0);                               // reserved
-        ubx_u1(&p, bits_sget(&bs, 8));               // af2 (signed)
-        ubx_u2(&p, bits_sget(&bs, 16));              // af1 (signed)
-        ubx_u4(&p, bits_sget(&bs, 22));              // af0 (signed)
-        ubx_u2(&p, bits_sget(&bs, 16));              // crs (signed)
-        ubx_u2(&p, bits_sget(&bs, 16));              // deltaN (signed)
-        ubx_u4(&p, bits_sget(&bs, 32));              // m0 (signed)
-        ubx_u2(&p, bits_sget(&bs, 16));              // cuc (signed)
-        ubx_u2(&p, bits_sget(&bs, 16));              // cus (signed)
-        ubx_u4(&p, bits_uget(&bs, 32));              // e
-        ubx_u4(&p, bits_sget(&bs, 18) + 2701991341); // sqrtA
-        ubx_u2(&p, toctoe);                          // toe
-        ubx_u2(&p, bits_sget(&bs, 16));              // cic (signed)
-        ubx_u4(&p, bits_sget(&bs, 32));              // omega0 (signed)
-        ubx_u2(&p, bits_sget(&bs, 16));              // cis (signed)
-        ubx_u2(&p, bits_sget(&bs, 16));              // crc (signed)
-        ubx_u4(&p, bits_sget(&bs, 32));              // i0 (signed)
-        ubx_u4(&p, bits_sget(&bs, 32));              // omega (signed)
-        ubx_u4(&p, bits_sget(&bs, 24));              // omegaDot (signed)
-        ubx_u2(&p, bits_sget(&bs, 14));              // idot (signed)
-        ubx_u2(&p, 0);                               // reserved
-        ubx_add_crc(msg, 68);
-        gnss_aid_add_ephem(msg);
-        //i++;
-        // msg buffer now contains complete uBlox protocol message
-    }
+        while (bits_left(&bs) >= GNSS_AID_SAT_PACKED_SZ)
+        {
+            unsigned char msg[8 + 68], *p = msg;
+            // create UBX-MGA-GPS_EPH message payload
+            ubx_hdr(&p, UBX_MGA_GPS, 68);
+            ubx_u1(&p, 0x01);                            // type (EPH)
+            ubx_u1(&p, 0x00);                            // version
+            ubx_u1(&p, bits_uget(&bs, 5) + 1);           // svid
+            ubx_u1(&p, 0);                               // reserved
+            ubx_u1(&p, bits_uget(&bs, 1));               // fit interval
+            ubx_u1(&p, bits_uget(&bs, 4));               // ura index
+            ubx_u1(&p, bits_uget(&bs, 8));               // sv health
+            ubx_u1(&p, bits_sget(&bs, 8));               // tgd (signed)
+            ubx_u2(&p, bits_uget(&bs, 10));              // iodc
+            uint32_t toctoe = tox0 + bits_uget(&bs, 2);  // toc/toe (based on tox0)
+            ubx_u2(&p, toctoe);                          // toc
+            ubx_u1(&p, 0);                               // reserved
+            ubx_u1(&p, bits_sget(&bs, 8));               // af2 (signed)
+            ubx_u2(&p, bits_sget(&bs, 16));              // af1 (signed)
+            ubx_u4(&p, bits_sget(&bs, 22));              // af0 (signed)
+            ubx_u2(&p, bits_sget(&bs, 16));              // crs (signed)
+            ubx_u2(&p, bits_sget(&bs, 16));              // deltaN (signed)
+            ubx_u4(&p, bits_sget(&bs, 32));              // m0 (signed)
+            ubx_u2(&p, bits_sget(&bs, 16));              // cuc (signed)
+            ubx_u2(&p, bits_sget(&bs, 16));              // cus (signed)
+            ubx_u4(&p, bits_uget(&bs, 32));              // e
+            ubx_u4(&p, bits_sget(&bs, 18) + 2701991341); // sqrtA
+            ubx_u2(&p, toctoe);                          // toe
+            ubx_u2(&p, bits_sget(&bs, 16));              // cic (signed)
+            ubx_u4(&p, bits_sget(&bs, 32));              // omega0 (signed)
+            ubx_u2(&p, bits_sget(&bs, 16));              // cis (signed)
+            ubx_u2(&p, bits_sget(&bs, 16));              // crc (signed)
+            ubx_u4(&p, bits_sget(&bs, 32));              // i0 (signed)
+            ubx_u4(&p, bits_sget(&bs, 32));              // omega (signed)
+            ubx_u4(&p, bits_sget(&bs, 24));              // omegaDot (signed)
+            ubx_u2(&p, bits_sget(&bs, 14));              // idot (signed)
+            ubx_u2(&p, 0);                               // reserved
+            ubx_add_crc(msg, 68);
+            gnss_aid_add_ephem(msg);
+            //i++;
+            // msg buffer now contains complete uBlox protocol message
+        }
 }
 
 // provide next aiding data to GNSS, if any
@@ -318,6 +317,7 @@ static bool do_aid(void)
         int ds = 0;
         int dn = 0;
         // prepare MGA-INI-TIME[GNSS]
+        memset(state.buf, 0, sizeof(state.buf));
         unsigned char *p = state.buf;
         ubx_hdr(&p, UBX_MGA_INI, 24);
         ubx_u1(&p, 0x11);                    // type
@@ -346,6 +346,7 @@ static bool do_aid(void)
     {
         //LOG_INF("do_aid state.aid.pos.acc=%d",state.aid.pos.acc);
         // prepare MGA-INI-POS[LLH]
+        memset(state.buf, 0, sizeof(state.buf));
         unsigned char *p = state.buf;
         ubx_hdr(&p, UBX_MGA_INI, 20);
         ubx_u1(&p, 0x01);              // type
@@ -371,7 +372,14 @@ static bool do_aid(void)
         if (sv && (mask & AID_SV_BIT(sv)))
         {
             state.aid.ephem.done |= AID_SV_BIT(sv);
-            serial_tx(state.aid.ephem.data[i], GNSS_AID_SZ, aid_next);
+            if(state.aid.ephem.data[i]!=NULL)
+            {
+                serial_tx(state.aid.ephem.data[i], GNSS_AID_SZ, aid_next);
+            }
+            else
+            {
+                LOG_INF("######ephem serial_tx else ########");
+            }
             goto aiding;
         }
     } while (i != state.aid.ephem.next);
@@ -386,7 +394,9 @@ static void aid_next(void)
 {
     if (do_aid() == false)
     {
-        k_timer_start(&engine_timer, K_MSEC(1), K_MSEC(0));
+        //k_timer_start(&engine_timer, K_MSEC(3), K_MSEC(0));
+        //k_timer_start(&engine_timer, K_NO_WAIT, K_NO_WAIT);
+        engine();
     }
 }
 
@@ -417,7 +427,8 @@ static void rxdone(void)
             state.cb(&msg);
         }
     }
-    k_timer_start(&engine_timer, K_MSEC(1), K_MSEC(0));
+    //k_timer_start(&engine_timer, K_MSEC(1), K_MSEC(0));
+    engine();
 }
 
 static void cfg_ack_wait(void)
@@ -561,7 +572,8 @@ static void config(void)
     {
         //ASSERT(d == 0);
         LOG_INF("config done");
-        k_timer_start(&engine_timer, K_MSEC(1), K_MSEC(0));
+        //k_timer_start(&engine_timer, K_MSEC(1), K_MSEC(0));
+        engine();
     }
 }
 
@@ -582,7 +594,8 @@ static void engine(void)
     if (state.config.actual != state.config.target)
     {
         LOG_INF("config update");
-        k_timer_start(&config_timer, K_MSEC(1), K_MSEC(0));
+        //k_timer_start(&config_timer, K_MSEC(1), K_MSEC(0));
+        config();
 #ifdef GNSS_AID
     }
     else if (do_aid())
@@ -629,7 +642,8 @@ static void startup(void)
     case S_CFG_PM2_DONE:
         // start the engine
         state.config.actual = 0;
-        k_timer_start(&engine_timer, K_MSEC(1), K_MSEC(0));
+        //k_timer_start(&engine_timer, K_MSEC(1), K_MSEC(0));
+        engine();
         break;
 
     default:

@@ -427,8 +427,8 @@ static void rxdone(void)
             state.cb(&msg);
         }
     }
-    //k_timer_start(&engine_timer, K_MSEC(1), K_MSEC(0));
-    engine();
+    k_timer_start(&engine_timer, K_MSEC(1), K_MSEC(0));
+    //engine();
 }
 
 static void cfg_ack_wait(void)

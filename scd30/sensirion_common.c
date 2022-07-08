@@ -73,10 +73,13 @@ int8_t sensirion_i2c_write(const struct device *i2c_dev,
 void sensirion_sleep_usec(uint32_t useconds)
 {
     int32_t remaining = useconds;
+#if 0
     while (remaining > 0)
     {
         remaining = k_usleep(remaining);
     }
+#endif
+    k_usleep(useconds);
 }
 
 uint16_t sensirion_bytes_to_uint16_t(const uint8_t *bytes)

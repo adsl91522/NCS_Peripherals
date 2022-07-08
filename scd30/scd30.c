@@ -164,6 +164,33 @@ int scd30_set_measurement_interval(uint16_t interval_sec)
     return SCD30_OK;
 }
 
+int scd30_set_temperature_offset(uint16_t value)
+{
+    if (scd30_i2c == NULL)
+    {
+        LOG_ERR("scd30_i2c bus has not been initialized");
+        return SCD30_FAIL;
+    }
+
+    if (value < 0 || value > 65535)
+    {
+        LOG_ERR("out of allowable range");
+        return SCD30_FAIL;
+    }
+
+    int error = sensirion_i2c_write_cmd_with_args(scd30_i2c, i2c_addr,
+                                                  SCD30_CMD_SET_TEMPERATURE_OFFSET,
+                                                  &value,
+                                                  SENSIRION_NUM_WORDS(value));
+    if (error != NO_ERROR)
+    {
+        LOG_ERR("sensirion_i2c_write_cmd_with_args error (%d)", error);
+        return SCD30_FAIL;
+    }
+    sensirion_sleep_usec(SCD30_WRITE_DELAY_US);
+    return SCD30_OK;
+}
+
 int scd30_start_periodic_measurement(uint16_t ambient_pressure_mbar)
 {
     if (ambient_pressure_mbar &&
@@ -239,4 +266,11 @@ int scd30_read_measurement(float *co2_ppm,
     *temperature = sensirion_bytes_to_float(data[1]);
     *humidity = sensirion_bytes_to_float(data[2]);
     return SCD30_OK;
+}
+
+int16_t scd30_probe(void)
+{
+    uint16_t data_ready;
+    /* try to read data-ready state */
+    return scd30_get_data_ready(&data_ready);
 }

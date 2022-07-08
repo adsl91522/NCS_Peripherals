@@ -95,5 +95,7 @@ int scd30_set_ASC_value(uint16_t asc_value);
 int scd30_set_FRC_value(uint16_t frc_value);
 int scd30_read_ASC_value(uint16_t *asc_value);
 int scd30_read_FRC_value(uint16_t *frc_value);
+int scd30_set_temperature_offset(uint16_t value);
+int16_t scd30_probe(void);
 
 #endif //__SCD30_H__

@@ -16,8 +16,14 @@ const struct device *sht40_i2c;
 static uint8_t tx_buf[10] = {0};
 static uint8_t rx_buf[10] = {0};
 
+#define NRF_LOG_FLOAT_MARKER "%s%d.%01d"
+#define NRF_LOG_FLOAT(val)  (uint32_t)(((val)<0 && (val)>-1.0) ? "-":""), \
+                            (int32_t)(val),                              \
+                            (int32_t)((((val) >0 )? (val)-(int32_t)(val)   \
+                                                            :(int32_t)(val) - (val))*100)
 
 LOG_MODULE_REGISTER(sht40, LOG_LEVEL_WRN);
+// LOG_MODULE_REGISTER(sht40, LOG_LEVEL_INF);
 
 
 int sht40_read_temp_humi(float *temperature, float *humidity, uint8_t prec_level)
@@ -40,6 +46,8 @@ int sht40_read_temp_humi(float *temperature, float *humidity, uint8_t prec_level
     // buf[1] = buf[0] * 1.8 + 32;
     /* humidity calculate */
     *humidity = (((rx_buf[3] * 256 + rx_buf[4]) * 125) / 65535.0) - 6;
+    // LOG_INF("Temp:" NRF_LOG_FLOAT_MARKER " °C",NRF_LOG_FLOAT(*temperature));
+
     return SHT_OK;
 }
 
